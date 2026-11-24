@@ -3,6 +3,7 @@ import { TimesheetData } from './types';
 import { normalizeDate, parseTime } from './values';
 import { COURSE_EXAMPLES, courseType } from './rates';
 import { copyProblem } from '../services/copyTo';
+import { displayDate, inPeriod } from './payPeriods';
 
 const has = (v: unknown): boolean => v !== null && v !== undefined && String(v).trim() !== '';
 
@@ -22,7 +23,11 @@ export function validate(data: TimesheetData): string[] {
     if (!inputs.some((c) => has(line[c.key]))) return;
     entered++;
     const row = i + 1;
-    if (!normalizeDate(String(line.date ?? ''))) errors.push(`Row ${row}: date missing.`);
+    const date = normalizeDate(String(line.date ?? ''));
+    if (!date) errors.push(`Row ${row}: date missing.`);
+    else if (data.from && data.to && !inPeriod(date, data.from, data.to)) {
+      errors.push(`Row ${row}: date ${displayDate(date)} is outside the pay period (${displayDate(data.from)} – ${displayDate(data.to)}).`);
+    }
     const times: Record<string, string | null> = {};
     inputs
       .filter((c) => c.kind === 'time' && has(line[c.key]))

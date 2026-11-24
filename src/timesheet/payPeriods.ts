@@ -28,7 +28,12 @@ export function findPeriod(all: PayPeriod[], fromIso: string, toIso: string): Pa
   return all.filter((p) => p.from === fromIso && p.to === toIso)[0];
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
+/** All three 'yyyy-mm-dd'; inclusive at both ends. */
+export function inPeriod(iso: string, from: string, to: string): boolean {
+  return from <= iso && iso <= to;
+}
+
+const ISO_DATE =/^\d{4}-\d{2}-\d{2}/;
 
 /**
  * Maps a Pay Period Schedule list row to a PayPeriod. Date-only fields come back as an ISO

@@ -1,4 +1,4 @@
-import { findPeriod, periodLabel, selectablePeriods, toPayPeriod, type PayPeriod } from './payPeriods';
+import { findPeriod, inPeriod, periodLabel, selectablePeriods, toPayPeriod, type PayPeriod } from './payPeriods';
 
 const pp = (year: number, number: number, from: string, to: string): PayPeriod => ({ year, number, from, to });
 const p23 = pp(2026, 23, '2026-11-05', '2026-11-18');
@@ -30,4 +30,11 @@ describe('payPeriods', () => {
     expect(() => toPayPeriod({ Year: 2026, PeriodNumber: NaN, FromDate: '2026-01-01', ToDate: '2026-01-14' })).toThrow(/pay period/i);
     expect(() => toPayPeriod({ Year: 2026, PeriodNumber: 1, FromDate: '', ToDate: '2026-01-14' })).toThrow(/pay period/i);
   });
+});
+
+it('inPeriod is inclusive at both ends', () => {
+  expect(inPeriod('2026-11-12', '2026-11-12', '2026-12-02')).toBe(true);
+  expect(inPeriod('2026-12-02', '2026-11-12', '2026-12-02')).toBe(true);
+  expect(inPeriod('2026-11-11', '2026-11-12', '2026-12-02')).toBe(false);
+  expect(inPeriod('2026-12-03', '2026-11-12', '2026-12-02')).toBe(false);
 });
