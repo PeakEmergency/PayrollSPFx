@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Calendar, Callout, DayOfWeek, DefaultButton, DirectionalHint, ITextField, TextField } from '@fluentui/react';
-import { calendarStartDate, fromCalendarDate, parseDateInput } from '../domain/dates';
+import { calendarStartDate, fromCalendarDate, parseDateInput, toCalendarDate } from '../domain/dates';
+import { inPeriod } from '../../timesheet/payPeriods';
 import styles from './ExpenseReport.module.scss';
 
 export interface IDateFieldProps {
@@ -12,6 +13,9 @@ export interface IDateFieldProps {
   otherValue?: string;
   disabled: boolean;
   errorMessage?: string;
+  /** Pay period limits as DD/MM/YY; ignored unless both parse and min <= max. */
+  minDate?: string;
+  maxDate?: string;
   onChange: (value: string) => void;
 }
 
@@ -30,6 +34,11 @@ export default function DateField(props: IDateFieldProps): React.ReactElement {
   const [rangeError, setRangeError] = React.useState('');
   const anchor = React.useRef<HTMLDivElement>(null);
   const field = React.useRef<ITextField>(null);
+  const minIso = parseDateInput(props.minDate || '');
+  const maxIso = parseDateInput(props.maxDate || '');
+  const limited = !!minIso && !!maxIso && minIso <= maxIso;
+  const todayIso = parseDateInput(fromCalendarDate(new Date()));
+  const todayOutside = limited && !!todayIso && !inPeriod(todayIso, minIso!, maxIso!);
   const name = props.label || props.ariaLabel || 'date';
   const close = (): void => { setOpen(false); field.current?.focus(); };
   const choose = (date: Date): void => {
@@ -58,7 +67,8 @@ export default function DateField(props: IDateFieldProps): React.ReactElement {
       id={`${props.id}-calendar`} className={styles.calendarPopup} directionalHint={DirectionalHint.bottomLeftEdge}
       isBeakVisible={false} setInitialFocus calloutMaxWidth={320} onDismiss={() => setOpen(false)}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); } }}>
-      <Calendar value={calendarStartDate(props.value, props.label === 'To' ? props.otherValue : undefined)}
+      <Calendar value={calendarStartDate(props.value, props.label === 'To' ? props.otherValue : props.minDate)}
+        minDate={limited ? toCalendarDate(props.minDate!) : undefined} maxDate={limited ? toCalendarDate(props.maxDate!) : undefined}
         firstDayOfWeek={DayOfWeek.Sunday} isMonthPickerVisible={false} showGoToToday={false}
         strings={calendarStrings} onSelectDate={choose} navigationIcons={{ leftNavigation: 'ChevronLeft', rightNavigation: 'ChevronRight' }}
         calendarDayProps={{ styles: {
@@ -67,7 +77,7 @@ export default function DateField(props: IDateFieldProps): React.ReactElement {
           dayIsToday: { background: '#dfe6f5', color: '#17365d' }
         } }} />
       <div className={styles.calendarActions}>
-        <DefaultButton text="Today" onClick={() => choose(new Date())} />
+        <DefaultButton text="Today" disabled={todayOutside} onClick={() => choose(new Date())} />
         <DefaultButton text="Clear" onClick={() => { props.onChange(''); setRangeError(''); close(); }} />
         <DefaultButton text="Close" ariaLabel="Close calendar" onClick={close} />
       </div>

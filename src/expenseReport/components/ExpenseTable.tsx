@@ -19,7 +19,7 @@ export default function ExpenseTable({ report, instanceId, disabled, issues, onC
   const dateInput = (index: number): React.ReactElement => {
     const error = issues.find(issue => issue.field === `lines.${index}.date`)?.message;
     return <DateField id={`${instanceId}-row-${index}-date`} label="" ariaLabel={`Row ${index + 1} date`}
-      value={report.lines[index].date} disabled={disabled} errorMessage={error} onChange={value => onChange(index, 'date', value)} />;
+      value={report.lines[index].date} minDate={report.fromDate} maxDate={report.toDate} disabled={disabled} errorMessage={error} onChange={value => onChange(index, 'date', value)} />;
   };
   const input = (index: number, field: keyof ExpenseLine, name: string, numeric = false): React.ReactElement => {
     const error = issues.find(issue => issue.field === `lines.${index}.${field}`)?.message;
