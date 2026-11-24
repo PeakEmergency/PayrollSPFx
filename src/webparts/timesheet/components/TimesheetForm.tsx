@@ -266,7 +266,7 @@ export default function TimesheetForm({ emailTo, getEmployees, getPayPeriods, ge
           </div>
 
           <div className={styles.grid}>
-            <TimesheetGrid key={`${def.type}-${gridKey}`} def={def} lines={lines} rates={rates} onChange={setLines} />
+            <TimesheetGrid key={`${def.type}-${gridKey}`} def={def} lines={lines} rates={rates} from={from} to={to} onChange={setLines} />
           </div>
 
           <div className={styles.totals}>

@@ -12,6 +12,9 @@ export interface ITimesheetGridProps {
   lines: Line[];
   /** Fills each row's rate as the user types; undefined while loading or if the person has none. */
   rates?: PayRates;
+  /** Pay period as 'yyyy-mm-dd', or '' before one is picked; limits the date calendar. */
+  from: string;
+  to: string;
   onChange(lines: Line[]): void;
 }
 
@@ -28,14 +31,15 @@ const formatComputed = (key: string, v: Line[string]): string =>
   typeof v !== 'number' ? '' : key === 'hours' ? v.toFixed(2) : money(v);
 
 /** allowed: the only option values to offer (the person's PSL levels); undefined offers them all. */
-function toColumn(c: ColumnDef, allowed?: number[]): jspreadsheet.Column {
+function toColumn(c: ColumnDef, allowed?: number[], range?: [string, string]): jspreadsheet.Column {
   // Excel shows a column ~5px wider than width × 7; 90px fits the bold two-line headers.
   const base = { title: c.header, width: Math.max(c.width + 5, 90), align: 'center' as const };
   switch (c.kind) {
     case 'date':
       // position (missing from the typings) makes jSuites use position: fixed, so the grid's overflow can't clip it.
+      // validRange greys out days outside the pay period; jSuites compares plain 'yyyy-mm-dd', inclusive.
       return { ...base, type: 'calendar',
-        options: { format: 'DD/MM/YY', position: true } as { format: string } };
+        options: { format: 'DD/MM/YY', position: true, validRange: range } as { format: string } };
     case 'dropdown':
       return {
         ...base,
@@ -105,7 +109,7 @@ const toRow = (cols: ColumnDef[], line: Line | undefined): jspreadsheet.CellValu
   });
 
 /** Vanilla Jspreadsheet CE in a ref; fixed rows, one column per template column. */
-export default function TimesheetGrid({ def, lines, rates, onChange }: ITimesheetGridProps): React.ReactElement {
+export default function TimesheetGrid({ def, lines, rates, from, to, onChange }: ITimesheetGridProps): React.ReactElement {
   const host = React.useRef<HTMLDivElement>(null);
   const onChangeRef = React.useRef(onChange);
   onChangeRef.current = onChange;
@@ -115,6 +119,7 @@ export default function TimesheetGrid({ def, lines, rates, onChange }: ITimeshee
   React.useEffect(() => {
     const el = host.current!;
     const cols = shownColumns(def);
+    const range: [string, string] | undefined = from && to ? [from, to] : undefined;
     let updating = false;
 
     const sync = (ws: jspreadsheet.WorksheetInstance): void => {
@@ -143,7 +148,7 @@ export default function TimesheetGrid({ def, lines, rates, onChange }: ITimeshee
       worksheets: [
         {
           data: Array.from({ length: Math.max(def.rowCount, lines.length) }, (_, i) => toRow(cols, lines[i])),
-          columns: cols.map((c) => toColumn(c, c.key === RATE_KEY[def.type] ? rateOptions(def.type, rates) : undefined)),
+          columns: cols.map((c) => toColumn(c, c.key === RATE_KEY[def.type] ? rateOptions(def.type, rates) : undefined, range)),
           nestedHeaders: def.groups ? nestedHeaders(def, cols) : undefined,
           minDimensions: [cols.length, def.rowCount],
           defaultRowHeight: 36, // matches the Expense Report rows
@@ -222,8 +227,8 @@ export default function TimesheetGrid({ def, lines, rates, onChange }: ITimeshee
       document.removeEventListener('keydown', onKeyDown, true);
       jspreadsheet.destroy(el as jspreadsheet.JspreadsheetInstanceElement, true);
     };
-    // Lines only seed the grid; the parent remounts it (key) to reset. A new person's rates rebuild the PSL options.
-  }, [def, rates]);
+    // Lines only seed the grid; the parent remounts it (key) to reset. A new person's rates rebuild the PSL options; a new pay period rebuilds the calendar limits.
+  }, [def, rates, from, to]);
 
   return <div ref={host} />;
 }
