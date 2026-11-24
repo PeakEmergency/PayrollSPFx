@@ -125,6 +125,18 @@ describe('save validation', () => {
     expect(validateReport(duplicated).some(issue => issue.field === 'lines.1.id')).toBe(true);
   });
 
+  it('rejects expense dates outside the pay period, inclusive, and only for valid dates and periods', () => {
+    const report = { ...validHeader(), fromDate: '12/11/26', toDate: '02/12/26' };
+    const dated = (dates: string[]): ExpenseReport => ({ ...report, lines: report.lines.map((l, i) => ({ ...l, date: dates[i] || '' })) });
+    const outside = 'This date is outside the pay period (12/11/26 – 02/12/26).';
+    const issues = validateReport(dated(['11/11/26', '12/11/26', '02/12/26', '03/12/26', '31/02/26']));
+    expect(issues).toContainEqual({ field: 'lines.0.date', message: outside });
+    expect(issues).toContainEqual({ field: 'lines.3.date', message: outside });
+    expect(issues.filter(i => i.field === 'lines.1.date' || i.field === 'lines.2.date')).toEqual([]);
+    expect(issues.filter(i => i.field === 'lines.4.date').map(i => i.message)).toEqual(['Enter a valid expense date (DD/MM/YY) or leave it empty.']);
+    expect(validateReport({ ...dated(['11/11/26']), toDate: '' }).some(i => i.message === outside)).toBe(false);
+  });
+
   it('rejects malformed populated detail dates and numeric fields while retaining raw input', () => {
     const report = validHeader();
     report.lines[0].date = '31/04/24';
@@ -138,9 +150,9 @@ describe('save validation', () => {
     expect(report.lines[0].kilometres).toBe('ten');
   });
 
-  it('allows negative adjustments, partial rows, fractional distance, and dates outside the pay period', () => {
+  it('allows negative adjustments, partial rows, and fractional distance', () => {
     const report = validHeader();
-    report.lines[0].date = '01/01/24';
+    report.lines[0].date = '15/03/24';
     report.lines[0].kilometres = '-1.25';
     report.lines[0].cost = '-2.50';
     report.lines[1].gst = '5';

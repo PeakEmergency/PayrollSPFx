@@ -1,5 +1,6 @@
 import type { ExpenseReport, ValidationIssue } from './models';
 import { parseDateInput } from './dates';
+import { inPeriod } from '../../timesheet/payPeriods';
 import { isNumericInput } from './calculations';
 
 export type { ValidationIssue } from './models';
@@ -39,7 +40,11 @@ export function validateReport(report: ExpenseReport): ValidationIssue[] {
     const field = 'lines.' + index + '.';
     if (!line.id.trim() || identities[line.id]) issues.push({ field: field + 'id', message: 'Each expense row must have a unique identity.' });
     identities[line.id] = true;
-    if (line.date.trim() && !parseDateInput(line.date)) issues.push({ field: field + 'date', message: 'Enter a valid expense date (DD/MM/YY) or leave it empty.' });
+    const date = parseDateInput(line.date);
+    if (line.date.trim() && !date) issues.push({ field: field + 'date', message: 'Enter a valid expense date (DD/MM/YY) or leave it empty.' });
+    else if (date && from && to && from <= to && !inPeriod(date, from, to)) {
+      issues.push({ field: field + 'date', message: 'This date is outside the pay period (' + report.fromDate.trim() + ' – ' + report.toDate.trim() + ').' });
+    }
     (['kilometres', 'rate', 'gst', 'cost'] as const).forEach(key => {
       if (!isNumericInput(line[key], key !== 'rate')) {
         issues.push({ field: field + key, message: key === 'rate' ? 'The captured mileage rate must be a number.' : 'Enter a number or leave this amount empty.' });
