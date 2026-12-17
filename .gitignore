@@ -39,3 +39,6 @@ obj
 
 # Excel lock/temp files
 ~$*
+
+# Staff data, kept out of this public repo
+docs/Staff PSL.pdf
