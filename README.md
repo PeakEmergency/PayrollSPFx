@@ -8,7 +8,7 @@ SharePoint Framework web part for Peak Emergency timesheets. The user picks Admi
 
 Both forms have a **Send a copy to me** Yes/No choice. Yes shows a **Send copy to** box; the address is added to `Email To` (separated by `;`), so the same email also goes to the submitter. It's only used on Submit, never on Save, and it isn't stored with a draft.
 
-A Power Automate flow then emails `Queued` items from the shared `schedule@peakemergencytraining.onmicrosoft.com` mailbox to accounts (default `accounting@peakemergency.com`) and sets `Sent` or `Email failed`. Submitters don't need a mailbox of their own; the body names the real sender and their email.
+A Power Automate flow then emails `Queued` items from the shared `schedule@peakemergencytraining.onmicrosoft.com` mailbox to accounts (default `accounting@peakemergency.com`) and sets `Sent` or `Email failed`. Submitters don't need a mailbox of their own; the body names the real sender and their email. **Temporarily the emails are sent from `admin.peakemergency@gmail.com` instead: see [Temporary Gmail sender](#temporary-gmail-sender).**
 
 Design: `docs/superpowers/specs/2026-10-30-timesheet-webpart-design.md`.
 
@@ -98,6 +98,17 @@ Differences from the timesheet flow, step by step:
 6. **Mark sent / Mark failed:** as steps 5 and 6 above, Uri `_api/web/GetList('/Lists/ExpenseReports')/items(@{triggerBody()?['ID']})`. Use the list's URL, not its title, so renaming the list doesn't break the flow (the web part finds the list by URL too, from version 1.0.12.0). Configure *Mark failed* to run after *Send* has failed, timed out or is skipped.
 
 A report with no receipts sends with no attachments.
+
+### Temporary Gmail sender
+
+Since December 2026 the emails are sent from `admin.peakemergency@gmail.com`, because the client's old mail (on Plesk) is being shut down. Two copies of the flows do this, made with *Save As*:
+
+- `Timesheet email (Gmail)` and `Expense report email (Gmail)`: **on**.
+- `Timesheet email` and `Expense report email` (the originals, unchanged): **off**.
+
+In each copy only the Send step changed: Office 365 Outlook *Send an email (V2)* became **Gmail → Send email (V2)**, using a Gmail connection signed in as `admin.peakemergency@gmail.com` (the client signs in to Google; nobody else needs the password). To = `Email To`, Subject = `Email Subject`, Body = `Email Body`, Attachments (array input) = `variables('Attachments')`. *Mark Sent* runs after the Gmail step succeeds; *Mark Email failed* after it has failed, is skipped or has timed out. Gmail limits: 35 MB per email, 30 MB per attachment.
+
+**To switch back:** turn each `(Gmail)` flow off, then its original on. Never have a copy and its original on at once, or every email is sent twice. Resend any `Email failed` items by setting `Status` back to `Queued`.
 
 ## Updating a template
 
